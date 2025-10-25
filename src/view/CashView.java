@@ -15,7 +15,8 @@ import java.awt.Font;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 
-public class CashView extends JDialog {
+public class CashView extends JDialog
+{
 
 	private static final long serialVersionUID = 1L;
 	private final JPanel contentPanel = new JPanel();
@@ -37,19 +38,20 @@ public class CashView extends JDialog {
 	/**
 	 * Create the dialog.
 	 */
-	public CashView(Shop shop) {
+	public CashView(Shop shop)
+	{
 		setBounds(100, 100, 450, 300);
 		getContentPane().setLayout(new BorderLayout());
 		contentPanel.setBorder(new EmptyBorder(5, 5, 5, 5));
 		getContentPane().add(contentPanel, BorderLayout.CENTER);
 		contentPanel.setLayout(null);
 		setTitle("Caja");
-		
+
 		JLabel lblCash = new JLabel("Dinero en caja:");
 		lblCash.setFont(new Font("Tahoma", Font.PLAIN, 15));
 		lblCash.setBounds(49, 36, 196, 28);
 		contentPanel.add(lblCash);
-		
+
 		textFieldCash = new JTextField();
 		textFieldCash.setHorizontalAlignment(SwingConstants.RIGHT);
 		textFieldCash.setEnabled(false);
