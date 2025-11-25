@@ -17,8 +17,13 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Scanner;
 
+import dao.Dao;
+import dao.DaoImplFile;
+import dao.DaoImplJDBC;
+
 public class Shop {
 	private Amount cash = new Amount(100.00);
+	private Dao dao = new DaoImplJDBC();
 //	private Product[] inventory;
 	private ArrayList<Product> inventory;
 	private int numberProducts;
@@ -31,8 +36,13 @@ public class Shop {
 	public Shop() {
 		inventory = new ArrayList<Product>();
 		sales = new ArrayList<Sale>();
+		dao.connect();
 	}
 	
+	public Dao getDao() {
+	    return this.dao;
+	}
+
 	
 
 	public Amount getCash() {
@@ -45,9 +55,9 @@ public class Shop {
 		this.cash = cash;
 	}
 
+	
 
-
-	public ArrayList<Product> getInventory() {
+	public ArrayList<Product> getInventory()  {
 		return inventory;
 	}
 
@@ -113,6 +123,7 @@ public class Shop {
 			System.out.println("===========================");
 			System.out.println("Menu principal miTienda.com");
 			System.out.println("===========================");
+			System.out.println("0) Exportar inventario");
 			System.out.println("1) Contar caja");
 			System.out.println("2) Añadir producto");
 			System.out.println("3) Añadir stock");
@@ -206,78 +217,11 @@ public class Shop {
 //		addProduct(new Product("Hamburguesa", new Amount(30.00), true, 30));
 //		addProduct(new Product("Fresa", new Amount(5.00), true, 20));
 		// now read from file
-		this.readInventory();
+		inventory = this.dao.getInventory();
+		this.showInventory();
 	}
 
-	/**
-	 * read inventory from file
-	 */
-	private void readInventory() {
-		// locate file, path and name
-		File f = new File(System.getProperty("user.dir") + File.separator + "files/inputInventory.txt");
-		
-		try {			
-			// wrap in proper classes
-			FileReader fr;
-			fr = new FileReader(f);				
-			BufferedReader br = new BufferedReader(fr);
-			
-			// read first line
-			String line = br.readLine();
-			
-			// process and read next line until end of file
-			while (line != null) {
-				// split in sections
-				String[] sections = line.split(";");
-				
-				String name = "";
-				double wholesalerPrice=0.0;
-				int stock = 0;
-				
-				// read each sections
-				for (int i = 0; i < sections.length; i++) {
-					// split data in key(0) and value(1) 
-					String[] data = sections[i].split(":");
-					
-					switch (i) {
-					case 0:
-						// format product name
-						name = data[1];
-						break;
-						
-					case 1:
-						// format price
-						wholesalerPrice = Double.parseDouble(data[1]);
-						break;
-						
-					case 2:
-						// format stock
-						stock = Integer.parseInt(data[1]);
-						break;
-						
-					default:
-						break;
-					}
-				}
-				// add product to inventory
-				addProduct(new Product(name, new Amount(wholesalerPrice), true, stock));
-				
-				// read next line
-				line = br.readLine();
-			}
-			fr.close();
-			br.close();
-			
-		} catch (FileNotFoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-			
-		} catch (IOException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-	}
-
+	
 	/**
 	 * show current total cash
 	 */
@@ -289,68 +233,74 @@ public class Shop {
 	 * add a new product to inventory getting data from console
 	 */
 	public void addProduct() {
-		if (isInventoryFull()) {
-			System.out.println("No se pueden añadir más productos");
-			return;
-		}
-		Scanner scanner = new Scanner(System.in);
-		System.out.print("Nombre: ");
-		String name = scanner.nextLine();
-		System.out.print("Precio mayorista: ");
-		double wholesalerPrice = scanner.nextDouble();
-		System.out.print("Stock: ");
-		int stock = scanner.nextInt();
+	    Scanner scanner = new Scanner(System.in);
+	    System.out.print("Nombre: ");
+	    String name = scanner.nextLine();
+	    System.out.print("Precio mayorista: ");
+	    double wholesalerPrice = scanner.nextDouble();
+	    System.out.print("Stock: ");
+	    int stock = scanner.nextInt();
 
-		addProduct(new Product(name, new Amount(wholesalerPrice), true, stock));
+	    Product p = new Product(name, new Amount(wholesalerPrice), true, stock);
+
+	    if (dao.addProduct(p)) {
+	        inventory.add(p);
+	        System.out.println("Producto añadido correctamente.");
+	    } else {
+	        System.out.println("Error al añadir producto a la base de datos.");
+	    }
 	}
+
 
 	/**
 	 * remove a new product to inventory getting data from console
 	 */
 	public void removeProduct() {
-		if (inventory.size() == 0) {
-			System.out.println("No se pueden eliminar productos, inventario vacio");
-			return;
-		}
-		Scanner scanner = new Scanner(System.in);
-		System.out.print("Seleccione un nombre de producto: ");
-		String name = scanner.next();
-		Product product = findProduct(name);
+	    Scanner scanner = new Scanner(System.in);
+	    System.out.print("Nombre del producto a eliminar: ");
+	    String name = scanner.next();
+	    Product p = findProduct(name);
 
-		if (product != null) {
-			// remove it
-			if (inventory.remove(product)) {
-				System.out.println("El producto " + name + " ha sido eliminado");
+	    if (p == null) {
+	        System.out.println("Producto no encontrado.");
+	        return;
+	    }
 
-			} else {
-				System.out.println("No se ha encontrado el producto con nombre " + name);
-			}
-		} else {
-			System.out.println("No se ha encontrado el producto con nombre " + name);
-		}
+	    if (dao.deleteProduct(p.getName())) {
+	        inventory.remove(p);
+	        System.out.println("Producto eliminado correctamente.");
+	    } else {
+	        System.out.println("Error al eliminar en BBDD.");
+	    }
+
 	}
+
 
 	/**
 	 * add stock for a specific product
 	 */
 	public void addStock() {
-		Scanner scanner = new Scanner(System.in);
-		System.out.print("Seleccione un nombre de producto: ");
-		String name = scanner.next();
-		Product product = findProduct(name);
+	    Scanner scanner = new Scanner(System.in);
+	    System.out.print("Seleccione un nombre de producto: ");
+	    String name = scanner.next();
+	    Product p = findProduct(name);
 
-		if (product != null) {
-			// ask for stock
-			System.out.print("Seleccione la cantidad a añadir: ");
-			int stock = scanner.nextInt();
-			// update stock product
-			product.setStock(product.getStock() + stock);
-			System.out.println("El stock del producto " + name + " ha sido actualizado a " + product.getStock());
+	    if (p == null) {
+	        System.out.println("Producto no encontrado");
+	        return;
+	    }
 
-		} else {
-			System.out.println("No se ha encontrado el producto con nombre " + name);
-		}
+	    System.out.print("Cantidad a añadir: ");
+	    int amount = scanner.nextInt();
+	    p.setStock(p.getStock() + amount);
+
+	    if (dao.updateProduct(p)) {
+	        System.out.println("Stock actualizado.");
+	    } else {
+	        System.out.println("Error al actualizar stock en BBDD.");
+	    }
 	}
+
 
 	/**
 	 * set a product as expired
@@ -491,7 +441,7 @@ public class Shop {
 				pw.write(firstLine.toString());
 				fw.write("\n");
 				
-				// format second line TO BE -> 1;Products=Manzana,20.0€;Fresa,10.0€;Hamburguesa,60.0€;
+				// format line TO BE -> 1;Products=Manzana,20.0€;Fresa,10.0€;Hamburguesa,60.0€;
 				// build products line
 				StringBuilder productLine= new StringBuilder();
 				for (Product product : sale.getProducts()) {
@@ -574,5 +524,11 @@ public class Shop {
 		return null;
 
 	}
+	
+	public boolean writeInventory() {
+		return dao.writeInventory(inventory);
+	}
+	
+
 
 }
