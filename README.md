@@ -1,43 +1,115 @@
-# Java Project: Shop Management System 🏪
+# Practica 4 RA4 - Gestion de Tienda
 
-The Shop Management System is a Java-based application designed to manage the operations of a retail shop. It incorporates features such as inventory management, employee authentication and graphical interfaces.
+Modulo MP0486 - Acces a dades
 
-## Project Overview
+Esta entrega implementa unicamente lo pedido en el PDF de la practica: refactor del login a ObjectDB y regresion de login.
 
-The objective of this project is to develop a system capable of managing various aspects of a shop, including product inventory, sales, and employee access. 
+---
 
-## Getting Started
-### Prerequisites
-- **Java Development Kit (JDK):** Ensure that you have JDK 17 or higher installed.
-- **SQL Database:** Set up a local or remote SQL database for employee session management.
-- **Maven:** For dependency management
-- **Git:** Clone the project from the repository.
+## Documento funcional
 
-```
-git clone https://github.com/Stucom-Pelai/MP0486_RA1_Files_Shop.git
-```
+1. Refactor login usando ObjectDB.
+2. Test unitario (regresion):
+   - verificar login correcto accede al menu principal;
+   - verificar login incorrecto muestra mensaje de error.
 
-## Features
-### Core Functionality
-1) **Unlimited Inventory, Sales, and Products**: Removed any limits on the number of items in inventory, sales transactions, and products available for sale. The system now handles an unrestricted number of entries.
-   
-2) **Product Removal**: Added functionality to remove specific products from the inventory, updating stock levels accordingly.
+---
 
-3) **Load Inventory from File**: Developed methods to import the shop's inventory from multiple sources including files and databases.
- 
-4) **Login System**: Developed a secure login system for employees to authenticate before accessing the system.
+## Documento tecnico
 
-### Graphical User Interface (GUI)
-   - LoginView: A secure login interface for employee authentication.
-   - ShopView: A dashboard displaying options to manage products, inventory, and sales.
-   - CashView: A window showing the total cash available in the store.
-   - ProductView: An intuitive interface for adding, updating, and removing products.
- 
-### Data Management
-#### Database Integration
-   - **SQL Database Support:**
-      - JDBC implementation for SQL databases
+1. Dependencias ObjectDB en `pom.xml`:
+   - repositorio `https://m2.objectdb.com`;
+   - dependencia `com.objectdb:objectdb:2.9.2`.
+2. Carpeta ObjectDB en raiz del proyecto:
+   - `objects/`
+3. Nueva clase DAO para login en ObjectDB:
+   - `src/dao/DaoImplObjectDB.java`
+   - implementa `Dao`
+   - implementa `getEmployee(employeeId, password)` con JPQL
+4. Modificacion de clase `Employee`:
+   - `@Entity` en la clase
+   - `@Transient` en el atributo `dao`
+   - tipo de `dao` cambiado a `DaoImplObjectDB`
 
-### Architecture
-- **DAO Pattern:** Data Access Object pattern implementation for database operations
-- **MVC Architecture:** Clear separation between model, view, and controller components
+---
+
+## Configuracion ObjectDB
+
+- Base por defecto: `objects/users.odb`
+- Propiedad opcional para cambiar ruta: `shop.objectdb.path`
+- Usuarios semilla automaticos si la base esta vacia:
+  - `123 / test`
+  - `456 / admin123`
+
+---
+
+## Tests unitarios actuales
+
+Implementados en `src/test/java/regression/ShopRegressionTest.java`.
+
+Casos ejecutados:
+
+1. Login correcto
+   - introduce `employeeId=123` y `password=test`
+   - valida que se abre `ShopView`
+   - valida que `LoginView` se cierra
+2. Login incorrecto
+   - introduce `employeeId=123` y `password=bad-password`
+   - valida mensaje `Usuario o password incorrectos`
+   - valida que no se abre `ShopView`
+
+Resultado esperado del runner:
+
+- `OK - 2 pruebas superadas`
+
+---
+
+## Evidencias
+
+Ruta: `evidence/regression/`
+
+- `objectdb-users-evidence.png` (evidencia de registros en la tabla `users` de ObjectDB)
+- `regression-report.txt`
+- `login-ok-credentials.png` (pantalla login con credenciales correctas escritas)
+- `login-ok-shopview.png` (menu principal tras login correcto)
+- `login-error-credentials.png` (pantalla login con credenciales incorrectas escritas)
+- `login-error-dialog.png` (mensaje de error tras login incorrecto)
+
+### ObjectDB - tabla users
+
+<p align="center">
+  <img src="./evidence/regression/objectdb-users-evidence.png" alt="Evidencia ObjectDB users" width="900">
+</p>
+
+### Login correcto - credenciales introducidas
+
+<p align="center">
+  <img src="./evidence/regression/login-ok-credentials.png" alt="Login correcto con credenciales" width="900">
+</p>
+
+### Login correcto - acceso al menu principal
+
+<p align="center">
+  <img src="./evidence/regression/login-ok-shopview.png" alt="Login correcto abre menu" width="900">
+</p>
+
+### Login incorrecto - credenciales introducidas
+
+<p align="center">
+  <img src="./evidence/regression/login-error-credentials.png" alt="Login incorrecto con credenciales" width="900">
+</p>
+
+### Login incorrecto - mensaje de error
+
+<p align="center">
+  <img src="./evidence/regression/login-error-dialog.png" alt="Login incorrecto mensaje error" width="900">
+</p>
+
+---
+
+## Estado de entrega
+
+- Requisitos PDF implementados: SI
+- Login con ObjectDB: SI
+- Regresion login ejecutada: SI
+- Pruebas superadas: `2/2`

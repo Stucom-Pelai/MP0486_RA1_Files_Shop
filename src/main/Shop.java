@@ -1,6 +1,7 @@
 package main;
 
 import model.Product;
+
 import model.Sale;
 import model.Amount;
 import model.Client;
@@ -17,6 +18,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Scanner;
 
+import dao.Dao;
+import dao.DaoImplMongoDB;
+
 public class Shop {
 	private Amount cash = new Amount(100.00);
 //	private Product[] inventory;
@@ -25,10 +29,16 @@ public class Shop {
 //	private Sale[] sales;
 	private ArrayList<Sale> sales;
 	private int numberSales;
+	private Dao dao;
 
 	final static double TAX_RATE = 1.04;
 
 	public Shop() {
+		this(new DaoImplMongoDB());
+	}
+
+	public Shop(Dao dao) {
+		this.dao = dao;
 		inventory = new ArrayList<Product>();
 		sales = new ArrayList<Sale>();
 	}
@@ -113,6 +123,7 @@ public class Shop {
 			System.out.println("===========================");
 			System.out.println("Menu principal miTienda.com");
 			System.out.println("===========================");
+			System.out.println("0) Exportar inventario");
 			System.out.println("1) Contar caja");
 			System.out.println("2) Añadir producto");
 			System.out.println("3) Añadir stock");
@@ -127,6 +138,14 @@ public class Shop {
 			opcion = scanner.nextInt();
 
 			switch (opcion) {
+			case 0:
+				if (shop.writeInventory()) {
+					System.out.println("Inventario exportado correctamente");
+				} else {
+					System.out.println("Error exportando el inventario");
+				}
+				break;
+
 			case 1:
 				shop.showCash();
 				break;
@@ -213,70 +232,14 @@ public class Shop {
 	 * read inventory from file
 	 */
 	private void readInventory() {
-		// locate file, path and name
-		File f = new File(System.getProperty("user.dir") + File.separator + "files/inputInventory.txt");
-		
-		try {			
-			// wrap in proper classes
-			FileReader fr;
-			fr = new FileReader(f);				
-			BufferedReader br = new BufferedReader(fr);
-			
-			// read first line
-			String line = br.readLine();
-			
-			// process and read next line until end of file
-			while (line != null) {
-				// split in sections
-				String[] sections = line.split(";");
-				
-				String name = "";
-				double wholesalerPrice=0.0;
-				int stock = 0;
-				
-				// read each sections
-				for (int i = 0; i < sections.length; i++) {
-					// split data in key(0) and value(1) 
-					String[] data = sections[i].split(":");
-					
-					switch (i) {
-					case 0:
-						// format product name
-						name = data[1];
-						break;
-						
-					case 1:
-						// format price
-						wholesalerPrice = Double.parseDouble(data[1]);
-						break;
-						
-					case 2:
-						// format stock
-						stock = Integer.parseInt(data[1]);
-						break;
-						
-					default:
-						break;
-					}
-				}
-				// add product to inventory
-				addProduct(new Product(name, new Amount(wholesalerPrice), true, stock));
-				
-				// read next line
-				line = br.readLine();
-			}
-			fr.close();
-			br.close();
-			
-		} catch (FileNotFoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-			
-		} catch (IOException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
+		setInventory(this.dao.getInventory());
+		System.out.println(inventory);
 	}
+	
+	public Boolean writeInventory() {
+		return this.dao.writeInventory(inventory);
+	}
+
 
 	/**
 	 * show current total cash
@@ -320,6 +283,7 @@ public class Shop {
 		if (product != null) {
 			// remove it
 			if (inventory.remove(product)) {
+				deleteProduct(product.getId());
 				System.out.println("El producto " + name + " ha sido eliminado");
 
 			} else {
@@ -345,6 +309,7 @@ public class Shop {
 			int stock = scanner.nextInt();
 			// update stock product
 			product.setStock(product.getStock() + stock);
+			updateProduct(product);
 			System.out.println("El stock del producto " + name + " ha sido actualizado a " + product.getStock());
 
 		} else {
@@ -543,6 +508,7 @@ public class Shop {
 			return;
 		}
 		inventory.add(product);
+		dao.addProduct(product);
 		numberProducts++;
 	}
 	
@@ -574,5 +540,22 @@ public class Shop {
 		return null;
 
 	}
-
+	
+	/**
+	 * update product in inventory
+	 * 
+	 * @param product
+	 */
+	public void updateProduct(Product product) {
+		this.dao.updateProduct(product);
+	}
+	
+	/**
+	 * delete product by id
+	 * 
+	 * @param product id
+	 */
+	public void deleteProduct(int id) {
+		this.dao.deleteProduct(id);
+	}
 }
